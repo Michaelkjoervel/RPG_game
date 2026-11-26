@@ -1,4 +1,4 @@
-// LUMENFALL — pause hub: Party / Codex / Bag / Quests / Save / Settings / Resume.
+// LUMENFALL — pause hub: Party / Codex / Bag / Quests / Map / Save / Settings / Resume.
 // Opens on input 'menu' while in the overworld (never during battle/dialogue/cutscene).
 // Rail nav (up/down + confirm) selects a tab, which live-mounts its content in the pane;
 // confirming again "drills in" and hands keyboard focus to that content until cancel
@@ -10,6 +10,7 @@ import { game } from '../game/game.js';
 import { renderParty } from './party.js';
 import { renderCodex } from './codexUI.js';
 import { renderBag } from './bagUI.js';
+import { renderMap } from './mapUI.js';
 import { showSettings } from './settingsUI.js';
 import { showSaveMenu } from './saveUI.js';
 import { anyLayerOpen, cancelTopLayer } from './uiStack.js';
@@ -21,6 +22,7 @@ const RAIL = [
   { id: 'codex', label: 'Codex', kind: 'content' },
   { id: 'bag', label: 'Bag', kind: 'content' },
   { id: 'quests', label: 'Quests', kind: 'content' },
+  { id: 'map', label: 'Map', kind: 'content' },
   { id: 'save', label: 'Save', kind: 'modal' },
   { id: 'settings', label: 'Settings', kind: 'content' },
   { id: 'unstick', label: 'I’m stuck', kind: 'unstick' },
@@ -185,6 +187,7 @@ function mountTab(id) {
   else if (id === 'codex') currentHandle = renderCodex(body, opts);
   else if (id === 'bag') currentHandle = renderBag(body, opts);
   else if (id === 'quests') currentHandle = mountQuests(body, opts);
+  else if (id === 'map') currentHandle = renderMap(body, opts);
   else if (id === 'settings') currentHandle = showSettings(body, opts);
   refreshRailVisual();
 }
@@ -277,6 +280,7 @@ bus.on('dialogue:start', () => { dialogueLock = true; });
 bus.on('dialogue:end', () => { dialogueLock = false; });
 bus.on('letterbox', ({ on } = {}) => { letterboxLock = !!on; });
 bus.on('glim:changed', () => { if (open_) refreshFooter(); });
+bus.on('menu:close', () => close()); // e.g. the map, right before a fast-travel jump
 
 // Esc routing (finding 6): while ANY overlay layer is open (shop, save,
 // settings modal, dialogue, pickers, confirm modals) Esc cancels exactly one
@@ -295,4 +299,12 @@ input.onAction('codex', () => {
   if (open_ || anyLayerOpen() || locked()) return;
   if (game.mode !== 'overworld') return;
   openMenu('codex');
+});
+
+// KeyM / pad Select — the map; pressed again on the map, it closes.
+input.onAction('map', () => {
+  if (anyLayerOpen() || locked()) return;
+  if (open_) { if (currentTabId === 'map') close(); return; }
+  if (game.mode !== 'overworld') return;
+  openMenu('map');
 });

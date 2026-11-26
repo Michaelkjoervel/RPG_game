@@ -44,6 +44,7 @@ export const ZONE = {
   ],
 
   props: [
+    { kind: 'shrine_stone', at: [-24, 1], scale: 1.0 },
     // — crystal-lit main tunnel —
     { kind: 'crystal_cluster', at: [-30, -12.5], scale: 1.1 },
     { kind: 'crystal_cluster', at: [4, 7.5], scale: 1.0 },
@@ -116,6 +117,7 @@ export const ZONE = {
   },
 
   interactables: [
+    { kind: 'shrine', at: [-24, 1] },  // a waystone shrine beside the main road — rest, attune, fast travel
     { kind: 'chest', at: [-72, -34], item: 'ferry_gear', qty: 1, flag: 'gc_chest_ferrygear' },
     { kind: 'chest', at: [80, -6], item: 'super_tonic', qty: 2, flag: 'gc_chest1' },
     { kind: 'sparkle', at: [-30, -2], item: 'glazed_charm', qty: 1, flag: 'gc_spark1' },

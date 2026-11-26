@@ -40,6 +40,7 @@ export const ZONE = {
   ],
 
   props: [
+    { kind: 'shrine_stone', at: [5, 84], scale: 0.95 },
     // — the south gate approach: broken colonnade framing the spawn sightline —
     // (hand-placed so the first view north is unmistakably "drowned temple",
     //  never an empty lot; the broken arch is the landmark over the main path)
@@ -115,6 +116,7 @@ export const ZONE = {
   },
 
   interactables: [
+    { kind: 'shrine', at: [5, 84] },   // a waystone shrine just inside the ruins — rest, attune, fast travel
     { kind: 'shard', at: [-18, 56], flag: 'ru_shard1', dialogue: 'lore_ruins_1' },
     { kind: 'shard', at: [-22, 29], flag: 'ru_shard2', dialogue: 'lore_ruins_2' }, // on the drowned causeway (was in deep water)
     { kind: 'shard', at: [-18, -24], flag: 'ru_shard3', dialogue: 'lore_ruins_3' },

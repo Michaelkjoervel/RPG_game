@@ -35,6 +35,7 @@ import { tween } from '../core/tween.js';
 import { Particles } from '../gfx/particles.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { applyLook } from '../gfx/materials.js';
+import { attune } from '../game/travel.js';
 
 const INTERACT_RADIUS = 2.5;
 const GOLD = 0xffe9b0;
@@ -456,6 +457,10 @@ export function createInteractables(zone, world) {
     fx.emitFountain({ at: { x: rec.x, y: rec.y + 0.1, z: rec.z }, count: 30, color: GOLD, color2: 0xfff6e0, size: 0.1, life: 1.1, speed: 2.4, spread: 0.9 });
     fx.emitRing({ at: { x: rec.x, y: rec.y + 0.05, z: rec.z }, radius: 0.3, count: 40, color: GOLD, life: 0.7, speed: 4.5, size: 0.09 });
     bus.emit('notify', { text: healed ? "The shrine's light mends your wounds." : 'The shrine hums, quietly content.', icon: '✦' });
+    if (attune(zone.id)) {
+      bus.emit('notify', { text: 'Shrine attuned — open the map (M) to travel back here from anywhere.', icon: '✦', duration: 7000 });
+    }
+    bus.emit('shrine:rested', { zoneId: zone.id, x: rec.x, y: rec.y, z: rec.z });
     try { world.game?.autosave?.(); } catch (e) { /* ignore */ }
   }
 

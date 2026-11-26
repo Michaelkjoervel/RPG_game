@@ -36,6 +36,7 @@ import { createSky } from './sky.js';
 import { createWater } from './water.js';
 import { tickWind } from '../gfx/materials.js';
 import { applyAtmosphere } from '../gfx/postfx.js';
+import { markVisited, landingOf } from '../game/travel.js';
 
 // biome -> battle arena id (docs/CONTRACTS_ADDENDUM.md "Arenas" table)
 const ARENA_BY_BIOME = {
@@ -198,6 +199,7 @@ export class World {
     } catch (e) { warnOnce('cameraRig.js', e?.message ?? e); }
 
     G.pos.zone = zoneId;
+    markVisited(zoneId);
 
     try {
       const story = await import('../game/story.js');
@@ -303,6 +305,17 @@ export class World {
     } finally {
       this._transferring = false;
     }
+  }
+
+  /** Map fast travel: to an attuned shrine, through the same iris as a portal. */
+  async fastTravel(zoneId) {
+    const { ZONES } = await import('../data/worldmap.js');
+    const zone = ZONES?.[zoneId];
+    if (!zone || this._transferring || this.game.mode !== 'overworld') return false;
+    await this._transferZone({ to: zoneId, spawn: landingOf(zone) });
+    bus.emit('ui:sfx', { name: 'shrine_heal' });
+    bus.emit('notify', { text: `You travel to ${zone.name}.`, icon: '✦', duration: 3500 });
+    return true;
   }
 
   // ================================================================ wild battles

@@ -494,18 +494,17 @@ vec3 lfGround(vec3 wp, vec3 nrm, float fw, vec4 m, out float grassAmt, out vec3 
 `;
 
 // ---------------------------------------------------------------- entry point
-export function buildTerrain(zone) {
-  const size = zone.size ?? 200;
-  const half = size / 2;
+/**
+ * The zone's ground height function on its own — no mesh. buildTerrain uses
+ * exactly this, so anything sampling it (the map) sees the same hills.
+ */
+export function makeHeightFn(zone) {
+  const half = (zone.size ?? 200) / 2;
   const kind = zone.terrain?.kind ?? zone.biome ?? 'meadow';
   const hills = zone.terrain?.hills ?? 1;
-  const seed = zone.terrain?.seed ?? hashStr(zone.id ?? 'zone');
-  const biome = zone.biome ?? kind;
-  const noise2D = makeNoise2D(seed);
+  const noise2D = makeNoise2D(zone.terrain?.seed ?? hashStr(zone.id ?? 'zone'));
   const pathInfo = makePathInfo(zone.paths);
-  const water = zone.water ?? null;
-
-  function computeHeight(x, z) {
+  return function computeHeight(x, z) {
     let h = shapeHeight(kind, noise2D, x, z, hills, half, zone);
     if (pathInfo) {
       const pi = pathInfo(x, z);
@@ -516,7 +515,18 @@ export function buildTerrain(zone) {
       }
     }
     return h;
-  }
+  };
+}
+
+export function buildTerrain(zone) {
+  const size = zone.size ?? 200;
+  const half = size / 2;
+  const kind = zone.terrain?.kind ?? zone.biome ?? 'meadow';
+  const hills = zone.terrain?.hills ?? 1;
+  const seed = zone.terrain?.seed ?? hashStr(zone.id ?? 'zone');
+  const biome = zone.biome ?? kind;
+  const water = zone.water ?? null;
+  const computeHeight = makeHeightFn(zone);
 
   const style = (kind === 'cave' || kind === 'spire') ? 1 : kind === 'ruins' ? 2 : 0;
 

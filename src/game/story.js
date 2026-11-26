@@ -131,7 +131,7 @@ async function resolveSide(npcData) {
 // "on battle loss anywhere": a single bus listener covers EVERY battle in the game (wild
 // encounters world-living triggers directly via world.startWildBattle included), since
 // game.js unconditionally emits 'battle:end' after every Game#startBattle call.
-const SHRINE_ZONES = ['brighthollow', 'dawnmeadow', 'whisperwood', 'mirrorlake', 'skyreach'];
+const SHRINE_ZONES = ['brighthollow', 'dawnmeadow', 'whisperwood', 'gloamcavern', 'mirrorlake', 'skyreach', 'sunkenruins'];
 let _suppressDefeatFlow = false;
 
 bus.on('zone:enter', ({ zoneId } = {}) => { if (SHRINE_ZONES.includes(zoneId)) setFlag('last_shrine', zoneId); });
@@ -515,7 +515,7 @@ export async function startNewGame(gameRef) {
     'Move with WASD, or the left stick.',
     'Hold Shift to run, or Space (right trigger) to sprint flat out.',
     'Press E near people or things of interest to interact.',
-    'Press Esc or Tab any time to open your menu.',
+    'Press Esc or Tab any time to open your menu — or M for the map.',
     'Not sure where to go? Press H (or Y) — a trail of lights shows the way to your quest.',
   ];
   hints.forEach((text, i) => setTimeout(() => notify(text, '✦', 6500), 900 + i * 6800));

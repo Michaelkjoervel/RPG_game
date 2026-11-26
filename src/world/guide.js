@@ -34,7 +34,7 @@ const GOLD = 0xffdf96;
 // ----------------------------------------------------------------- quest pick
 // Same rule as the HUD tracker: the earliest active main quest, otherwise the
 // newest active side quest.
-function trackedQuest() {
+export function trackedQuest() {
   let main = null, side = null;
   for (const [id, st] of Object.entries(G.quests || {})) {
     if (!st || st.done || !QUESTS[id]) continue;
@@ -43,7 +43,7 @@ function trackedQuest() {
   return main ?? side;
 }
 
-function currentGoal() {
+export function currentGoal() {
   const id = trackedQuest();
   if (!id) return null;
   const q = QUESTS[id];
@@ -57,7 +57,7 @@ function currentGoal() {
 // ----------------------------------------------------------------- zone route
 // Breadth-first over portals (respecting flag-locked ones); returns the first
 // portal to take from `from` toward `to`, or null.
-function firstPortalToward(from, to) {
+export function firstPortalToward(from, to) {
   if (from === to) return null;
   const prev = new Map([[from, null]]);
   const queue = [from];
