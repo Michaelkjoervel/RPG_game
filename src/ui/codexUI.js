@@ -8,6 +8,7 @@ import { input } from '../core/input.js';
 import { TAU, clamp01 } from '../core/math.js';
 import { ASPECTS } from '../data/aspects.js';
 import { creaturePortraitCanvas } from './hud.js';
+import { MILESTONES, isClaimed, nextMilestone, isGleamCaught } from '../game/collection.js';
 
 const sfx = (name) => bus.emit('ui:sfx', { name });
 
@@ -84,12 +85,15 @@ export function renderCodex(container, opts = {}) {
   root.innerHTML = `
     <div class="codex-header">
       <div class="codex-ring-wrap"><div class="codex-ring-canvas"></div><div class="codex-ring-label"></div></div>
+      <div class="codex-ms"><div class="cms-pips"></div><div class="cms-next"></div></div>
     </div>
     <div class="codex-grid"></div>
   `;
   const gridEl = root.querySelector('.codex-grid');
   const ringWrap = root.querySelector('.codex-ring-canvas');
   const ringLabel = root.querySelector('.codex-ring-label');
+  const msPips = root.querySelector('.cms-pips');
+  const msNext = root.querySelector('.cms-next');
 
   function statusOf(id) { return G.codex?.[id]; }
 
@@ -100,6 +104,18 @@ export function renderCodex(container, opts = {}) {
     ringWrap.innerHTML = '';
     ringWrap.appendChild(ringMeter(total ? caught / total : 0));
     ringLabel.innerHTML = `<b>${caught}</b> / ${total} caught<br/>${seen} seen`;
+    // milestone rewards (game/collection.js): claimed pips glow, the next one is spelled out
+    msPips.innerHTML = '';
+    for (const m of MILESTONES) {
+      const pip = document.createElement('span');
+      pip.className = 'cms-pip' + (isClaimed(m) ? ' claimed' : '');
+      pip.textContent = m.n;
+      pip.title = `${m.n} caught — ${m.text}`;
+      msPips.appendChild(pip);
+    }
+    const next = nextMilestone();
+    msNext.textContent = (next ? `Next reward at ${next.n} caught: ${next.text}.` : 'Every Codex reward claimed — a true Warden.')
+      + (G.flags.codex_gleam_lens ? ' Gleam Lens active ✦' : '');
   }
 
   function drawGrid() {
@@ -117,6 +133,10 @@ export function renderCodex(container, opts = {}) {
       if (status === 'caught') {
         slot.appendChild(creaturePortraitCanvas(id, 54));
         const nm = document.createElement('div'); nm.className = 'cs-name'; nm.textContent = sp?.name ?? id; slot.appendChild(nm);
+        if (isGleamCaught(id)) {
+          const gl = document.createElement('div'); gl.className = 'cs-gleam'; gl.textContent = '✦'; gl.title = 'Gleaming one attuned';
+          slot.appendChild(gl);
+        }
       } else if (status === 'seen') {
         // Same medallion, dimmed/desaturated by .seen-glyph — reads as "sighted,
         // not yet attuned" while matching the party/HUD portrait language.
@@ -166,7 +186,7 @@ export function renderCodex(container, opts = {}) {
     root.appendChild(det);
     det.querySelector('.codex-detail-close').addEventListener('click', closeDetail);
     det.querySelector('.cd-name').textContent = sp?.name ?? id;
-    det.querySelector('.cd-habitat').textContent = sp?.habitat ?? '';
+    det.querySelector('.cd-habitat').textContent = (sp?.habitat ?? '') + (isGleamCaught(id) ? ' · ✦ Gleaming one attuned' : '');
     const chipsEl = det.querySelector('.cd-chips');
     (sp?.aspects ?? []).forEach((a) => { const c = document.createElement('span'); c.className = `aspect-chip chip-${a}`; c.textContent = ASPECTS[a]?.name ?? a; chipsEl.appendChild(c); });
 

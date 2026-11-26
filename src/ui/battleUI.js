@@ -741,11 +741,14 @@ export function createBattleUI(ctx = {}) {
         // empty behind it (both creatures arrived after it had gone).
         vsCardPromise = doVsCard().catch(() => {});
         await delay(0.35);
-        // First catchable wild encounter: teach the Attune loop once.
-        if ((cfg.kind ?? 'wild') === 'wild' && cfg.canCatch && !G.flags?.hint_attune) {
-          setFlag('hint_attune');
-          showHint('Attune: weaken the Kindred, then throw a Charm.');
-        }
+        // A gleaming one is always announced; the first catchable wild
+        // encounter also teaches the Attune loop, once.
+        const wild = (cfg.kind ?? 'wild') === 'wild';
+        const teach = wild && cfg.canCatch && !G.flags?.hint_attune;
+        if (teach) setFlag('hint_attune');
+        if (wild && cfg.enemyTeam?.[0]?.shiny) {
+          showHint(`A gleaming Kindred! Its light is rare — ${teach ? 'weaken it, then throw a Charm to attune it' : 'attune it before it slips away'}.`);
+        } else if (teach) showHint('Attune: weaken the Kindred, then throw a Charm.');
         break;
       }
       case 'send': {

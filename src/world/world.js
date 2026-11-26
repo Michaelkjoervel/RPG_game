@@ -217,11 +217,20 @@ export class World {
       this.guide.onZone();
     } catch (e) { warnOnce('guide.js', e?.message ?? e); }
 
+    // resting at a shrine brings the party out to play (lives across zones too)
+    try {
+      if (!this.shrinePlay) {
+        const { createShrinePlay } = await import('./shrinePlay.js');
+        this.shrinePlay = createShrinePlay(this);
+      }
+    } catch (e) { warnOnce('shrinePlay.js', e?.message ?? e); }
+
     bus.emit('zone:title', { name: zone.name });
   }
 
   _disposeZone() {
     this._decks = null;
+    try { this.shrinePlay?.onZone(); } catch (e) { console.error('[world] shrinePlay reset failed', e); }
     const safe = (tag, fn) => { try { fn(); } catch (e) { console.error(`[world] ${tag} dispose failed`, e); } };
     safe('player', () => this.player?.dispose?.());
     safe('cameraRig', () => this.cameraRig?.dispose?.());
@@ -377,6 +386,7 @@ export class World {
     this._sub('npcs', () => this.npcs?.update(dt));
     this._sub('interactables', () => this.interactables?.update(dt));
     this._sub('guide', () => this.guide?.update(dt));
+    this._sub('shrinePlay', () => this.shrinePlay?.update(dt));
 
     // story beats set at a spot (data/story.js `near`) fire when walked into
     this._nearT = (this._nearT ?? 0) + dt;

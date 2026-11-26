@@ -21,6 +21,7 @@ async function boot() {
   initAudio();
   const { initHud } = await import('./ui/hud.js');
   initHud();
+  await import('./game/collection.js'); // Codex milestones + gleaming catches listen from here on
   const { initSaveIndicator } = await import('./ui/saveIndicator.js');
   initSaveIndicator();
   storage.announce();

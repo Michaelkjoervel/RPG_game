@@ -33,6 +33,7 @@ const SHY_SPEED = 2.0;
 const OVERWORLD_MIN_H = 0.85;         // small Kindred are shown at least this tall out in the world...
 const OVERWORLD_MAX_UP = 2.4;         // ...scaled up by no more than this
 const SLEEPY_SHARE = 0.3;             // of the fierce ones, this many are found asleep
+const GLEAM_WILD = 1 / 40;            // a gleaming Kindred out in the world (the Codex's Gleam Lens doubles it)
 const STEP_ASIDE_R2 = 1.25 * 1.25;    // peaceful Kindred make way rather than be walked through
 const CHOOSE_HINT = 'Peaceful and sleeping Kindred never start a fight — walk up and press E to battle one.';
 const CHARGE_HINT = 'That Kindred spotted you! Fierce ones charge and battle you when they reach you — hold Shift to outrun them.';
@@ -635,7 +636,10 @@ export function createWildlife(zone, world) {
 
   function buildOne(spec) {
     let built;
-    try { built = registry.buildCreature(spec.speciesId, {}); }
+    // gleaming is rolled fresh every time a body is built (not from the zone's
+    // seeded rng), so a zone's population never repeats the same rare one
+    const gleaming = Math.random() < GLEAM_WILD * (G.flags.codex_gleam_lens ? 2 : 1);
+    try { built = registry.buildCreature(spec.speciesId, { gleaming }); }
     catch (e) { console.error(`[wildlife] buildCreature(${spec.speciesId}) failed`, e); return; }
     if (!built?.group) return;
     // Knee-high Kindred vanish into tall grass a few steps off the road: out
@@ -656,7 +660,7 @@ export function createWildlife(zone, world) {
     const h = Number.isFinite(top) ? Math.max(0.4, top * up) : 1;
     roamers.push({
       spec, speciesId: spec.speciesId, level: spec.level, group: built.group, animator: built.animator,
-      name: SPECIES[spec.speciesId]?.name ?? spec.speciesId,
+      name: SPECIES[spec.speciesId]?.name ?? spec.speciesId, gleaming, glintT: rng(), heralded: false,
       x, z, y, face, h, reach: 2 + Math.min(1.2, h * 0.5), // E-challenge range, wider for big ones
       temper, home: { x, z }, area: spec.area,
       state: asleep ? 'sleep' : 'wander', wanderTarget: null, idleT: 1 + rng() * 3, speed: 1.5 + rng() * 0.4,
@@ -713,7 +717,9 @@ export function createWildlife(zone, world) {
     rec.state = 'locked';
     rec.cooldown = 999; // cleared explicitly once the battle resolves
     play(rec, 'attack');
-    Promise.resolve(world.startWildBattle?.(rec.speciesId, rec.level))
+    // what you see is what you fight: a gleaming body means a gleaming battle, a plain one never surprises
+    const enemyOpts = rec.gleaming ? { forceGleaming: true } : { noGleamRoll: true };
+    Promise.resolve(world.startWildBattle?.(rec.speciesId, rec.level, { enemyOpts }))
       .catch((e) => { console.error('[wildlife] startWildBattle failed', e); return null; })
       .then((result) => {
         battleBusy = false;
@@ -740,6 +746,11 @@ export function createWildlife(zone, world) {
     if (!drawn) { hideSprites(rec); return; }
     if (rec.cooldown > 0) rec.cooldown -= dt;
     if (rec.state === 'locked') { animate(rec, dt, d2); return; }
+    if (rec.gleaming && !rec.heralded && d2 < 30 * 30) {
+      rec.heralded = true;
+      bus.emit('ui:sfx', { name: 'shrine_heal' });
+      bus.emit('notify', { text: `Something gleams nearby… a gleaming ${rec.name}!`, icon: '✨', duration: 6000 });
+    }
     const engage = !holdOff && rec.cooldown <= 0;
     const inReach = d2 < rec.reach * rec.reach;
 
@@ -833,12 +844,17 @@ export function createWildlife(zone, world) {
       // Kindred — the same tell as the encounter patches, and what catches the
       // eye in tall grass
       if ((rec.shimmerT -= dt) <= 0 && rec.state !== 'locked') {
-        rec.shimmerT = 0.3 + rng() * 0.45;
+        rec.shimmerT = rec.gleaming ? 0.1 + rng() * 0.14 : 0.3 + rng() * 0.45;
         fx.emitBurst({
-          at: { x: rec.x + (rng() - 0.5) * 0.5, y: rec.y + rec.h * (0.4 + rng() * 0.45), z: rec.z + (rng() - 0.5) * 0.5 },
-          count: 1, speed: 0.3, up: 2.4, gravity: -0.2, drag: 0.7, life: 1.6, size: 0.08, sizeEnd: 0.02,
-          color: 0xfff0c0, color2: 0xd6f2ff, flicker: true, sway: 0.35,
+          at: { x: rec.x + (rng() - 0.5) * 0.6, y: rec.y + rec.h * (0.3 + rng() * 0.6), z: rec.z + (rng() - 0.5) * 0.6 },
+          count: 1, speed: 0.3, up: 2.4, gravity: -0.2, drag: 0.7, life: 1.6, size: rec.gleaming ? 0.11 : 0.08, sizeEnd: 0.02,
+          color: rec.gleaming ? 0xffe07a : 0xfff0c0, color2: rec.gleaming ? 0xfff8e0 : 0xd6f2ff, flicker: true, sway: 0.35,
         });
+      }
+      // a gleaming one also glints now and then — a star-burst you can spot across a field
+      if (rec.gleaming && (rec.glintT -= dt) <= 0) {
+        rec.glintT = 0.9 + rng() * 0.8;
+        fx.flash({ at: { x: rec.x, y: rec.y + rec.h * 0.75, z: rec.z }, color: 0xffe9a8, size: 0.35 + rec.h * 0.3, life: 0.32 });
       }
     }
     if (rec.alertT > 0) {
@@ -949,7 +965,7 @@ export function createWildlife(zone, world) {
     drawn: roamers.filter((r) => !r.dead && r.group.visible).length,
     list: roamers.filter((r) => !r.dead).map((r) => ({
       id: r.speciesId, lv: r.level, x: Math.round(r.x * 100) / 100, z: Math.round(r.z * 100) / 100,
-      temper: r.temper, state: r.state, road: !!r.spec.road,
+      temper: r.temper, state: r.state, road: !!r.spec.road, gleaming: !!r.gleaming,
     })),
   });
 
